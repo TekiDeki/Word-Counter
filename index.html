@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Counter - TekiDeki</title>
+<meta name="description" content="Count words, characters, sentences, paragraphs. Single file, offline, no upload.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  textarea { width: 100%; height: 400px; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.625rem; padding: 0.75rem; resize: vertical; outline: none; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .stats { background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1rem; }
+  .stats h2 { margin: 0 0 1rem 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+  @media (max-width: 600px) { .stat-grid { grid-template-columns: 1fr; } }
+  .stat-item { background: var(--input); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.75rem; }
+  .stat-item .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.25rem; }
+  .stat-item .value { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 1.5rem; font-weight: 600; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Word Counter</h1>
+        <div class="subtitle">Count words, characters, sentences, paragraphs - no upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <textarea id="textInput" placeholder="Paste or type text here..."></textarea>
+      <div class="hint">Statistics update automatically as you type.</div>
+    </div>
+    <div>
+      <div class="stats">
+        <h2>Statistics</h2>
+        <div class="stat-grid">
+          <div class="stat-item"><span class="label">Words</span><span class="value" id="statWords">0</span></div>
+          <div class="stat-item"><span class="label">Characters</span><span class="value" id="statChars">0</span></div>
+          <div class="stat-item"><span class="label">Characters (no spaces)</span><span class="value" id="statCharsNoSpaces">0</span></div>
+          <div class="stat-item"><span class="label">Sentences</span><span class="value" id="statSentences">0</span></div>
+          <div class="stat-item"><span class="label">Paragraphs</span><span class="value" id="statParagraphs">0</span></div>
+          <div class="stat-item"><span class="label">Reading time</span><span class="value" id="statReadingTime">0 min</span></div>
+          <div class="stat-item"><span class="label">Speaking time</span><span class="value" id="statSpeakingTime">0 min</span></div>
+          <div class="stat-item"><span class="label">Longest word</span><span class="value" id="statLongestWord">0</span></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="copyBtn">Copy text</button>
+        <button class="secondary" id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var input = document.getElementById('textInput');
+
+  function count(text) {
+    var words = text.trim() === '' ? [] : text.trim().split(/\s+/).filter(function(w) { return w.length > 0; });
+    var charCount = text.length;
+    var charNoSpaces = text.replace(/\s/g, '').length;
+    var sentences = text.trim() === '' ? 0 : text.split(/[.!?]+/).filter(function(s) { return s.trim().length > 0; }).length;
+    var paragraphs = text.trim() === '' ? 0 : text.split(/\n\n+/).filter(function(p) { return p.trim().length > 0; }).length;
+    var readingTime = Math.ceil(words.length / 200);
+    var speakingTime = Math.ceil(words.length / 130);
+    var longestWord = words.reduce(function(max, w) { return w.length > max.length ? w : max; }, '');
+
+    return {
+      words: words.length,
+      chars: charCount,
+      charsNoSpaces: charNoSpaces,
+      sentences: sentences,
+      paragraphs: paragraphs,
+      readingTime: readingTime,
+      speakingTime: speakingTime,
+      longestWord: longestWord.length
+    };
+  }
+
+  function update() {
+    var s = count(input.value);
+    document.getElementById('statWords').textContent = s.words;
+    document.getElementById('statChars').textContent = s.chars;
+    document.getElementById('statCharsNoSpaces').textContent = s.charsNoSpaces;
+    document.getElementById('statSentences').textContent = s.sentences;
+    document.getElementById('statParagraphs').textContent = s.paragraphs;
+    document.getElementById('statReadingTime').textContent = s.readingTime + ' min';
+    document.getElementById('statSpeakingTime').textContent = s.speakingTime + ' min';
+    document.getElementById('statLongestWord').textContent = s.longestWord;
+  }
+
+  function copy() {
+    var text = input.value;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.getElementById('copyBtn');
+      var old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function() { btn.textContent = old; }, 1200);
+    });
+  }
+
+  function clear() {
+    input.value = '';
+    update();
+  }
+
+  input.addEventListener('input', update);
+  document.getElementById('copyBtn').addEventListener('click', copy);
+  document.getElementById('clearBtn').addEventListener('click', clear);
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
