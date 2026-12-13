@@ -12,7 +12,7 @@ Source: https://github.com/TekiDeki/Word-Counter
 - Estimate reading time and speaking time
 - Real-time statistics as you type
 - Dark / light theme toggle
-- Works offline — everything runs in your browser
+- Works offline - everything runs in your browser
 - No upload, no server, no tracking
 
 ## Usage
